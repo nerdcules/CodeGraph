@@ -8,3 +8,5 @@
 *.ps1 text eol=crlf
 *.png binary
 *.scip binary
+docs/lessons.md merge=union
+.claude/hooks/*.sh text eol=lf
