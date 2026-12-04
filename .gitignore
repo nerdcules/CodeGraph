@@ -33,3 +33,4 @@ Thumbs.db
 
 # Node (extractors/typescript)
 node_modules/
+.claude/worktrees/
