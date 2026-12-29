@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 namespace CodeGraph.Core;
 
 /// <summary>
@@ -163,38 +161,9 @@ public static class Worktree
     private static bool IsObjectId(string text) =>
         text.Length is 40 or 64 && text.All(char.IsAsciiHexDigitLower);
 
-    private static string? HeadFromGit(string directory)
-    {
-        try
-        {
-            // Redirect stdin too: inside the MCP server, stdin is the JSON-RPC pipe, and a child that inherits it
-            // stalls the server's reads until the client hangs up.
-            using var git = Process.Start(new ProcessStartInfo("git", ["-C", directory, "rev-parse", "HEAD"])
-            {
-                RedirectStandardInput = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-            });
-            if (git is null)
-            {
-                return null;
-            }
-
-            git.StandardInput.Close();
-            var output = git.StandardOutput.ReadToEnd().Trim();
-            if (!git.WaitForExit(5000))
-            {
-                git.Kill();
-                return null;
-            }
-
-            return git.ExitCode == 0 && output.Length > 0 ? output : null;
-        }
-        catch (System.ComponentModel.Win32Exception)
-        {
-            return null; // git not on PATH
-        }
-    }
+    private static string? HeadFromGit(string directory) =>
+        CommandRunner.Run("git", ["-C", directory, "rev-parse", "HEAD"], TimeSpan.FromSeconds(5)) is { Succeeded: true } git
+        && git.Output.Trim() is { Length: > 0 } head
+            ? head
+            : null;
 }

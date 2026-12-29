@@ -1,5 +1,5 @@
-using System.Diagnostics;
 using System.Runtime.InteropServices;
+using CodeGraph.Core;
 using Microsoft.Build.Locator;
 
 namespace CodeGraph.Indexer;
@@ -40,32 +40,11 @@ internal static class MsBuildSetup
     }
 
     /// <summary>The versions <c>dotnet --list-sdks</c> prints, or none when dotnet cannot be run.</summary>
-    private static IReadOnlyList<string> InstalledSdks()
-    {
-        try
-        {
-            using var process = Process.Start(new ProcessStartInfo("dotnet", "--list-sdks")
-            {
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-            });
-            if (process is null)
-            {
-                return [];
-            }
-
-            var output = process.StandardOutput.ReadToEnd();
-            process.WaitForExit(10_000);
-            return output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Select(line => line.Split(' ', 2)[0])
-                .ToList();
-        }
-        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
-        {
-            return [];
-        }
-    }
+    private static IReadOnlyList<string> InstalledSdks() =>
+        (CommandRunner.Run("dotnet", ["--list-sdks"], TimeSpan.FromSeconds(10))?.Output ?? "")
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(line => line.Split(' ', 2)[0])
+            .ToList();
 
     /// <summary>True when the runtime ships inside the app's own folder, as in the self-contained release archives.</summary>
     private static bool SelfContained() =>
