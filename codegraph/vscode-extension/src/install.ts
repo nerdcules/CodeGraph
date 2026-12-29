@@ -157,9 +157,21 @@ export function isLinkedInstall(dir: string): boolean {
   }
 }
 
+/**
+ * The tar to unpack with. On Windows, the one Windows ships, by its full path: when Git's GNU tar comes first on PATH,
+ * it reads "C:\…" as a remote host, and it cannot open a .zip.
+ */
+export function tarCommand(platform: NodeJS.Platform = process.platform, env: NodeJS.ProcessEnv = process.env, exists: (file: string) => boolean = fs.existsSync): string {
+  if (platform !== 'win32') {
+    return 'tar';
+  }
+  const shipped = path.win32.join(env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe');
+  return exists(shipped) ? shipped : 'tar';
+}
+
 // tar unpacks both: a .tar.gz everywhere, and a .zip with the bsdtar Windows 10+ ships as tar.exe.
 async function unpack(archive: string, folder: string): Promise<void> {
-  await exec('tar', ['-xf', archive, '-C', folder]);
+  await exec(tarCommand(), ['-xf', archive, '-C', folder]);
   if (process.platform !== 'win32') {
     for (const name of ['codegraph-index', 'codegraph-mcp']) {
       await fs.promises.chmod(path.join(folder, name), 0o755);
