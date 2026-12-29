@@ -1,18 +1,21 @@
 using System.Runtime.InteropServices;
-using CodeGraph.Core;
+using CodeGraph.Processes;
 using Microsoft.Build.Locator;
 
-namespace CodeGraph.Indexer;
+namespace CodeGraph.Workspaces;
 
 /// <summary>
 /// Finds the MSBuild that loads the solution. MSBuildLocator only offers SDKs this process's runtime can load, so a
 /// machine with only a newer SDK (the .NET 11 SDK under an indexer running on .NET 10) has none; without this,
 /// <see cref="MSBuildLocator.RegisterDefaults"/> throws and the process dies with an unhandled exception.
 /// </summary>
-internal static class MsBuildSetup
+public static class MsBuildSetup
 {
-    /// <summary>Registers MSBuild and returns null, or returns what to tell the user when no usable SDK is installed.</summary>
-    public static string? Register()
+    /// <summary>
+    /// Registers MSBuild and returns null, or returns what to tell the user of <paramref name="tool"/> when no usable SDK
+    /// is installed.
+    /// </summary>
+    public static string? Register(string tool)
     {
         if (MSBuildLocator.QueryVisualStudioInstances().Any())
         {
@@ -20,16 +23,16 @@ internal static class MsBuildSetup
             return null;
         }
 
-        return Explain(Environment.Version.Major, InstalledSdks(), SelfContained());
+        return Explain(tool, Environment.Version.Major, InstalledSdks(), SelfContained());
     }
 
-    internal static string Explain(int runtimeMajor, IReadOnlyList<string> sdks, bool selfContained)
+    internal static string Explain(string tool, int runtimeMajor, IReadOnlyList<string> sdks, bool selfContained)
     {
         var found = sdks.Count == 0
             ? "no .NET SDK was found (dotnet --list-sdks lists none)"
             : $"the SDKs installed are {string.Join(", ", sdks)}";
         var message =
-            $"codegraph-index cannot load the solution: it runs on .NET {runtimeMajor} and needs a .NET SDK no newer " +
+            $"{tool} cannot load the solution: it runs on .NET {runtimeMajor} and needs a .NET SDK no newer " +
             $"than {runtimeMajor}, and {found}. Install the .NET {runtimeMajor} SDK: " +
             $"https://dotnet.microsoft.com/download/dotnet/{runtimeMajor}.0";
         // A framework-dependent build can roll forward onto a newer runtime and use that runtime's SDK; a

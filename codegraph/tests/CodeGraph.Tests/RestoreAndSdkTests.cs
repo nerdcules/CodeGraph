@@ -1,4 +1,5 @@
 using CodeGraph.Indexer;
+using CodeGraph.Workspaces;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
@@ -56,7 +57,7 @@ public sealed class RestoreAndSdkTests : IDisposable
     [Fact]
     public void No_loadable_sdk_says_which_sdk_to_install_and_how_to_roll_forward()
     {
-        var message = MsBuildSetup.Explain(10, ["11.0.100"], selfContained: false);
+        var message = MsBuildSetup.Explain("codegraph-index", 10, ["11.0.100"], selfContained: false);
 
         Assert.Contains("runs on .NET 10", message);
         Assert.Contains("the SDKs installed are 11.0.100", message);
@@ -67,13 +68,13 @@ public sealed class RestoreAndSdkTests : IDisposable
     [Fact]
     public void A_self_contained_indexer_is_not_told_to_roll_forward()
     {
-        Assert.DoesNotContain("DOTNET_ROLL_FORWARD", MsBuildSetup.Explain(10, ["11.0.100"], selfContained: true));
+        Assert.DoesNotContain("DOTNET_ROLL_FORWARD", MsBuildSetup.Explain("codegraph-index", 10, ["11.0.100"], selfContained: true));
     }
 
     [Fact]
     public void No_sdk_at_all_says_so()
     {
-        var message = MsBuildSetup.Explain(10, [], selfContained: false);
+        var message = MsBuildSetup.Explain("codegraph-index", 10, [], selfContained: false);
 
         Assert.Contains("no .NET SDK was found", message);
         Assert.DoesNotContain("DOTNET_ROLL_FORWARD", message);

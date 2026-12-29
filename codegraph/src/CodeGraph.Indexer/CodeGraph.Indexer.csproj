@@ -5,13 +5,11 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Google.Protobuf" Version="3.36.2" />
-    <PackageReference Include="Microsoft.Build.Locator" Version="1.11.2" />
     <!-- Locator loads MSBuild from the installed SDK; the package copy must not ship at runtime (MSBL001). -->
     <PackageReference Include="Microsoft.Build.Framework" Version="17.11.48" ExcludeAssets="runtime" PrivateAssets="all" />
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="$(RoslynVersion)" />
-    <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" Version="$(RoslynVersion)" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../CodeGraph.Core/CodeGraph.Core.csproj" />
+    <ProjectReference Include="../CodeGraph.Workspaces/CodeGraph.Workspaces.csproj" />
   </ItemGroup>
 </Project>

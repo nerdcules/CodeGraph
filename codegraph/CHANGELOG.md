@@ -7,6 +7,9 @@ The executables report their version with `--version`; the MCP server shows it t
 
 ## Unreleased
 
+- **Two libraries that other tools can use without the graph**: `CodeGraph.Processes` (short commands within a time
+  limit) and `CodeGraph.Workspaces` (finding an SDK and opening a C# solution), moved out of Core and the indexer.
+  Nothing changes for users.
 - **`codegraph-index compare` no longer hangs when git prints many warnings.** It read git's output but never its
   errors, so a full error pipe blocked both. If git does not answer within a minute, the report now says the working
   tree could not be checked.

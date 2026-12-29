@@ -2,4 +2,7 @@
   <ItemGroup>
     <PackageReference Include="DuckDB.NET.Data.Full" Version="1.5.5" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../CodeGraph.Processes/CodeGraph.Processes.csproj" />
+  </ItemGroup>
 </Project>
