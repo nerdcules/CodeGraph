@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Running short commands within a time limit. No dependencies, and AOT-safe: the codegraph CLI reaches it through Core. Also packed for Imara. -->
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+    <Description>Runs a short command and collects its output within a time limit that holds.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+</Project>

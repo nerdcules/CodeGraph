@@ -6,7 +6,9 @@
     <Project Path="src/CodeGraph.Core/CodeGraph.Core.csproj" />
     <Project Path="src/CodeGraph.Indexer/CodeGraph.Indexer.csproj" />
     <Project Path="src/CodeGraph.Mcp/CodeGraph.Mcp.csproj" />
+    <Project Path="src/CodeGraph.Processes/CodeGraph.Processes.csproj" />
     <Project Path="src/CodeGraph.Web/CodeGraph.Web.csproj" />
+    <Project Path="src/CodeGraph.Workspaces/CodeGraph.Workspaces.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CodeGraph.Tests/CodeGraph.Tests.csproj" />

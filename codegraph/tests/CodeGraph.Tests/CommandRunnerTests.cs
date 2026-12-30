@@ -1,6 +1,6 @@
 using System.Diagnostics;
-using CodeGraph.Core;
 using CodeGraph.Indexer;
+using CodeGraph.Processes;
 
 namespace CodeGraph.Tests;
 

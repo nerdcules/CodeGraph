@@ -64,6 +64,8 @@ has the commands.
 ## Repository layout
 
 ```
+src/CodeGraph.Processes running a short command within a time limit; no dependencies
+src/CodeGraph.Workspaces finding an SDK and opening a C# solution, without the graph
 src/CodeGraph.Core      model, DuckDB store, traversals, full-text search, telemetry, live protocol
 src/CodeGraph.Contracts ICodeGraph and its records: the typed API of the server, the CLI and C# scripts (no dependencies)
 src/CodeGraph.Client    CodeGraphClient: ICodeGraph over the store, read-only through the DuckDB C library; QuestionShape

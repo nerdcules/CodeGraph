@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CodeGraph.Core;
+using CodeGraph.Processes;
 
 namespace CodeGraph.Indexer;
 

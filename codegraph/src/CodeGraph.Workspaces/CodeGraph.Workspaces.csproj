@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Loading a C# solution through MSBuild and Roslyn, without the graph. Also packed for Imara. -->
+  <PropertyGroup>
+    <Description>Finds a usable .NET SDK and opens a C# solution or project with Roslyn. A program that uses it also needs its own reference to Microsoft.Build.Framework 17.11.48 with ExcludeAssets="runtime" (build error MSBL001).</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Build.Locator" Version="1.11.2" />
+    <!-- Locator loads MSBuild from the installed SDK; the package copy must not ship at runtime (MSBL001). -->
+    <PackageReference Include="Microsoft.Build.Framework" Version="17.11.48" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="$(RoslynVersion)" />
+    <!-- Its build host is content files, which a package does not pass on by default; every program that loads a solution needs them beside it. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" Version="$(RoslynVersion)" PrivateAssets="none" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../CodeGraph.Processes/CodeGraph.Processes.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CodeGraph.Tests" />
+  </ItemGroup>
+</Project>

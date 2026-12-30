@@ -1,11 +1,11 @@
 using System.Reflection;
 using CodeGraph.Core;
+using CodeGraph.Workspaces;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using RoslynAccessibility = Microsoft.CodeAnalysis.Accessibility;
 using RoslynTypeKind = Microsoft.CodeAnalysis.TypeKind;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.CodeAnalysis.MSBuild;
 using Microsoft.CodeAnalysis.Text;
 
 namespace CodeGraph.Indexer;
@@ -204,36 +204,8 @@ public sealed partial class RoslynIndexer
         Func<IReadOnlyCollection<string>, IReadOnlySet<string>?>? selectFiles,
         CancellationToken cancellationToken)
     {
-        using var workspace = await OpenAsync(solutionOrProjectPath, _log, cancellationToken);
+        using var workspace = await SolutionLoader.OpenAsync(solutionOrProjectPath, _log, cancellationToken);
         await IndexAsync(workspace.CurrentSolution, selectFiles, cancellationToken);
-    }
-
-    /// <summary>
-    /// Loads a solution or project through MSBuild. This is the fixed cost of every run (seconds to tens of
-    /// seconds); watch mode pays it once and keeps the workspace, applying later edits in memory.
-    /// </summary>
-    public static async Task<MSBuildWorkspace> OpenAsync(string solutionOrProjectPath, Action<string> log, CancellationToken cancellationToken)
-    {
-        var workspace = MSBuildWorkspace.Create();
-        workspace.RegisterWorkspaceFailedHandler(e =>
-        {
-            if (e.Diagnostic.Kind == WorkspaceDiagnosticKind.Failure)
-            {
-                log($"workspace: {e.Diagnostic.Message}");
-            }
-        });
-
-        var extension = Path.GetExtension(solutionOrProjectPath);
-        if (extension is ".sln" or ".slnx")
-        {
-            await workspace.OpenSolutionAsync(solutionOrProjectPath, cancellationToken: cancellationToken);
-        }
-        else
-        {
-            await workspace.OpenProjectAsync(solutionOrProjectPath, cancellationToken: cancellationToken);
-        }
-
-        return workspace;
     }
 
     /// <summary>Walks an already-loaded solution; see <see cref="IndexAsync(string, Func{IReadOnlyCollection{string}, IReadOnlySet{string}?}?, CancellationToken)"/>.</summary>

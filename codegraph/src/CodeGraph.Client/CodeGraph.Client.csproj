@@ -10,6 +10,7 @@
   <ItemGroup>
     <ProjectReference Include="../CodeGraph.Contracts/CodeGraph.Contracts.csproj" />
     <ProjectReference Include="../CodeGraph.Core/CodeGraph.Core.csproj" />
+    <ProjectReference Include="../CodeGraph.Processes/CodeGraph.Processes.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="CodeGraph.Tests" />

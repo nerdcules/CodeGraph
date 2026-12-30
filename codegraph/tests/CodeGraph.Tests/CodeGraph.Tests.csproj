@@ -11,6 +11,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/CodeGraph.Core/CodeGraph.Core.csproj" />
+    <ProjectReference Include="../../src/CodeGraph.Processes/CodeGraph.Processes.csproj" />
+    <ProjectReference Include="../../src/CodeGraph.Workspaces/CodeGraph.Workspaces.csproj" />
     <ProjectReference Include="../../src/CodeGraph.Indexer/CodeGraph.Indexer.csproj" />
     <ProjectReference Include="../../src/CodeGraph.Mcp/CodeGraph.Mcp.csproj" />
     <ProjectReference Include="../../src/CodeGraph.Client/CodeGraph.Client.csproj" />

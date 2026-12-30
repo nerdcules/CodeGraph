@@ -17,6 +17,9 @@
     the project folder must set Link itself. None and Content items that are not copied stay relative, also
     when a copied item has the same path: the Web SDK matches its static web assets against the relative
     pattern wwwroot/**.
+
+    A project must also list the projects it uses only through another one: NuGet adds those by itself, after
+    this file, so nothing here can correct their paths. ProjectReferenceTests checks the lists.
   -->
   <ItemGroup>
     <_AsWritten Include="@(ProjectReference)" />

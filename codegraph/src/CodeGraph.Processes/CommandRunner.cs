@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 
-namespace CodeGraph.Core;
+namespace CodeGraph.Processes;
 
 /// <summary>What a command printed and how it ended. After a timeout there is no output, and <see cref="Exit"/> is -1.</summary>
 public sealed record CommandResult(int Exit, string Output, string Error, bool TimedOut)

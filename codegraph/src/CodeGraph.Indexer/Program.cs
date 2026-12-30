@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using CodeGraph.Core;
 using CodeGraph.Core.Live;
 using CodeGraph.Indexer;
+using CodeGraph.Workspaces;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.MSBuild;
 
@@ -262,7 +263,7 @@ if (ScipIndexers.For(target) is { } scip)
 
 // MSBuildLocator must run before the JIT touches any Microsoft.CodeAnalysis.MSBuild type,
 // which is why the actual work lives in a separate, non-inlined method.
-if (MsBuildSetup.Register() is { } noMsBuild)
+if (MsBuildSetup.Register("codegraph-index") is { } noMsBuild)
 {
     Console.Error.WriteLine(noMsBuild);
     return 1;
@@ -326,7 +327,7 @@ static async Task<int> RunAsync(string target, string dbPath, bool forceFull)
 static async Task<MSBuildWorkspace> OpenAsync(string target, CancellationToken cancellationToken)
 {
     ConsoleStatus.Phase("loading solution", Path.GetFileName(target));
-    return await RoslynIndexer.OpenAsync(target, Log, cancellationToken);
+    return await SolutionLoader.OpenAsync(target, Log, cancellationToken);
 }
 
 /// <summary>
