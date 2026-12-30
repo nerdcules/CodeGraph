@@ -30,6 +30,20 @@ public sealed class SearchTests
     }
 
     [Fact]
+    public void Weights_that_add_up_past_the_largest_int_stay_at_it()
+    {
+        var document = SearchText.Document("M:X", [("Save", int.MaxValue), ("save", 1)]);
+
+        Assert.NotNull(document);
+        Assert.Equal(int.MaxValue, document.Terms["sav"]);
+        Assert.Equal(int.MaxValue, document.Length);
+    }
+
+    [Fact]
+    public void Weights_whose_sum_would_wrap_to_zero_do_not_drop_the_document() =>
+        Assert.NotNull(SearchText.Document("M:X", [("save load store send", 1 << 30)]));
+
+    [Fact]
     public void Ranks_the_node_matching_most_query_terms_first()
     {
         using var db = new TempDb();

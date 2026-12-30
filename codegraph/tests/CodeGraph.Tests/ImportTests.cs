@@ -82,6 +82,18 @@ public sealed class ImportTests : IDisposable
     }
 
     [Fact]
+    public async Task Search_weights_whose_sum_would_wrap_to_zero_keep_the_node_searchable()
+    {
+        Source("src/user.service.ts");
+        await Import(TypeScriptBatch() + "\n" + """{"type":"search","node":"ts:src/user.service.ts#UserService.save","parts":[{"text":"save the user record remotely","weight":1073741824}]}""");
+
+        using var store = GraphStore.Open(DbPath, readOnly: true, TimeSpan.FromSeconds(5));
+        var hit = Assert.Single(store.Search("record remotely"));
+        Assert.Equal("save", hit.Node.Name);
+        Assert.True(hit.Score > 0, $"score {hit.Score}");
+    }
+
+    [Fact]
     public async Task A_reimport_drops_what_the_extractor_no_longer_emits()
     {
         Source("src/user.service.ts");

@@ -199,6 +199,19 @@ public sealed class LiveQueriesTests
         Assert.EndsWith("Lib.cs", symbol.File);
     }
 
+    [Theory]
+    [InlineData(int.MaxValue, false)]
+    [InlineData(int.MinValue, true)]
+    public async Task SymbolAt_reads_a_column_outside_the_line_as_its_nearest_end(int column, bool isStart)
+    {
+        var nearest = isStart ? 1 : App.Split('\n')[3].TrimEnd('\r').Length + 1;
+        var solution = Solution();
+
+        Assert.Equal(
+            await LiveQueries.SymbolAtAsync(solution, new LivePosition(Indexed.PathOf("App.cs"), 4, nearest), TestContext.Current.CancellationToken),
+            await LiveQueries.SymbolAtAsync(solution, new LivePosition(Indexed.PathOf("App.cs"), 4, column), TestContext.Current.CancellationToken));
+    }
+
     [Fact]
     public async Task SymbolAt_reports_a_metadata_symbol_as_not_in_source()
     {
