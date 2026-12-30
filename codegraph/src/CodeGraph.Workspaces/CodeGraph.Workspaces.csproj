@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Loading a C# solution through MSBuild and Roslyn, without the graph. Also packed for Imara. -->
   <PropertyGroup>
-    <Description>Finds a usable .NET SDK and opens a C# solution or project with Roslyn.</Description>
+    <Description>Finds a usable .NET SDK and opens a C# solution or project with Roslyn. A program that uses it also needs its own reference to Microsoft.Build.Framework 17.11.48 with ExcludeAssets="runtime" (build error MSBL001).</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
   </PropertyGroup>
   <ItemGroup>

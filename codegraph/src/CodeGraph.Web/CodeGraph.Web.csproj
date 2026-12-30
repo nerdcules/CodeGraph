@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../CodeGraph.Core/CodeGraph.Core.csproj" />
+    <ProjectReference Include="../CodeGraph.Processes/CodeGraph.Processes.csproj" />
   </ItemGroup>
 </Project>

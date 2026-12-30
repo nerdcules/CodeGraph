@@ -10,6 +10,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../CodeGraph.Core/CodeGraph.Core.csproj" />
+    <ProjectReference Include="../CodeGraph.Processes/CodeGraph.Processes.csproj" />
     <ProjectReference Include="../CodeGraph.Workspaces/CodeGraph.Workspaces.csproj" />
   </ItemGroup>
 </Project>
