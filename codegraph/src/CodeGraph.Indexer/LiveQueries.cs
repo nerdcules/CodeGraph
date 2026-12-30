@@ -31,7 +31,7 @@ public static class LiveQueries
         }
 
         var line = text.Lines[at.Line - 1];
-        var position = Math.Min(line.Start + Math.Max(0, at.Column - 1), line.End);
+        var position = line.Start + Math.Clamp(at.Column, 1, line.End - line.Start + 1) - 1;
         var model = await document.GetSemanticModelAsync(cancellationToken) ?? throw new LiveException("no semantic model");
         var root = await document.GetSyntaxRootAsync(cancellationToken) ?? throw new LiveException("no syntax tree");
 

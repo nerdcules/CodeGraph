@@ -57,7 +57,7 @@ public static partial class SearchText
 
     /// <summary>
     /// Builds a document from weighted parts: a name repeated three times outranks the same word buried in a body.
-    /// Null when nothing survives tokenizing.
+    /// Null when nothing survives tokenizing. Imported weights can be any int, so sums stop at the largest one.
     /// </summary>
     public static SearchDocument? Document(string nodeId, IEnumerable<(string? Text, int Weight)> parts)
     {
@@ -67,12 +67,14 @@ public static partial class SearchText
         {
             foreach (var term in Tokenize(text))
             {
-                terms[term] = terms.GetValueOrDefault(term) + weight;
-                length += weight;
+                terms[term] = Add(terms.GetValueOrDefault(term), weight);
+                length = Add(length, weight);
             }
         }
 
         return length == 0 ? null : new SearchDocument(nodeId, terms, length);
+
+        static int Add(int sum, int weight) => (int)Math.Clamp((long)sum + weight, int.MinValue, int.MaxValue);
     }
 
     private static string? Normalize(string piece)
