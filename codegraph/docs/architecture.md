@@ -59,8 +59,8 @@
 | `tools/corpus` | The generated codebases and the Docker test matrix. |
 | `tools/obsidian-e2e` | The plugin tests in real Obsidian, headless in Docker, and the screenshot script (retired; kept in the repo). |
 
-Only `src/CodeGraph.Indexer` and `extractors/typescript` know about compilers.
-The indexer drives Roslyn, the SCIP indexers and the language servers. The extractor drives the TypeScript compiler and `@angular/compiler`.
+Only `src/CodeGraph.Workspaces`, `src/CodeGraph.Indexer` and `extractors/typescript` know about compilers.
+The first opens a C# solution with Roslyn. The indexer drives Roslyn, the SCIP indexers and the language servers. The extractor drives the TypeScript compiler and `@angular/compiler`.
 The store and the server do not depend on a language.
 
 ## Processes

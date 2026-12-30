@@ -72,6 +72,12 @@ public sealed class RestoreAndSdkTests : IDisposable
     }
 
     [Fact]
+    public void The_message_names_the_program_that_could_not_load_the_solution()
+    {
+        Assert.StartsWith("another-tool cannot load the solution", MsBuildSetup.Explain("another-tool", 10, [], selfContained: false));
+    }
+
+    [Fact]
     public void No_sdk_at_all_says_so()
     {
         var message = MsBuildSetup.Explain("codegraph-index", 10, [], selfContained: false);
