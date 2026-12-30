@@ -7,6 +7,12 @@ The executables report their version with `--version`; the MCP server shows it t
 
 ## Unreleased
 
+- **`codegraph-index compare` no longer hangs when git prints many warnings.** It read git's output but never its
+  errors, so a full error pipe blocked both. If git does not answer within a minute, the report now says the working
+  tree could not be checked.
+- **Time limits on `git` and `dotnet` calls now hold.** Reading the commit (5 s) and listing the SDKs (10 s) waited for
+  the output to end before the limit started. Both, `compare` and `init` now share one runner, `CommandRunner`.
+- **The VS Code extension installs on Windows when Git's `tar` comes first on PATH**: it uses the `tar.exe` Windows ships.
 - **`install.sh --from-source` and `install.ps1 -FromSource` publish the `codegraph` CLI** (ReadyToRun), as the
   release archives carry it; before, a source install had no `codegraph`, so the question-log hook could not run.
   Checked on Linux by running the publish command and `codegraph status`; the PowerShell path was not run.

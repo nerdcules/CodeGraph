@@ -395,7 +395,11 @@ internal static class CompareCommand
             problems.Add("an MCP server was loaded");
         }
 
-        if (before != after)
+        if (before == TreeStateTimedOut || after == TreeStateTimedOut)
+        {
+            problems.Add("git status timed out, so changes to the working tree could not be checked");
+        }
+        else if (before != after)
         {
             problems.Add("the working tree changed during the run");
         }
@@ -403,52 +407,33 @@ internal static class CompareCommand
         return problems;
     }
 
+    /// <summary>The state when git did not answer in time: unknown, so it must not pass for an unchanged tree.</summary>
+    internal const string TreeStateTimedOut = "git status timed out";
+
     /// <summary>
     /// The working tree's changes as git lists them, with each listed file's hash, without the graph folder; null
     /// outside git. Two equal states mean no tracked file changed and no listed file was rewritten.
     /// </summary>
     internal static string? TreeState(string root)
     {
-        try
+        var git = CommandRunner.Run("git", ["status", "--porcelain=v1", "--untracked-files=all"], TimeSpan.FromSeconds(60), root);
+        if (git is not { Succeeded: true })
         {
-            var info = new ProcessStartInfo("git", ["status", "--porcelain=v1", "--untracked-files=all"])
-            {
-                WorkingDirectory = root,
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                CreateNoWindow = true,
-            };
-            using var process = Process.Start(info);
-            if (process is null)
-            {
-                return null;
-            }
-
-            var text = process.StandardOutput.ReadToEnd();
-            process.WaitForExit();
-            if (process.ExitCode != 0)
-            {
-                return null;
-            }
-
-            // A file that was already edited or untracked stays on the list when a run edits it again, so each
-            // listed file's content goes into the state as well.
-            var lines = text.Split('\n')
-                .Where(line => line.Length > 3 && !line[3..].Trim('"').StartsWith(".codegraph/", StringComparison.Ordinal))
-                .Select(line =>
-                {
-                    var path = line[3..];
-                    var arrow = path.IndexOf(" -> ", StringComparison.Ordinal);
-                    var file = Path.Combine(root, (arrow >= 0 ? path[(arrow + 4)..] : path).Trim('"'));
-                    return File.Exists(file) ? line + " " + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(file))) : line;
-                });
-            return string.Join('\n', lines);
+            return git is { TimedOut: true } ? TreeStateTimedOut : null;
         }
-        catch (System.ComponentModel.Win32Exception)
-        {
-            return null;
-        }
+
+        // A file that was already edited or untracked stays on the list when a run edits it again, so each
+        // listed file's content goes into the state as well.
+        var lines = git.Output.Split('\n')
+            .Where(line => line.Length > 3 && !line[3..].Trim('"').StartsWith(".codegraph/", StringComparison.Ordinal))
+            .Select(line =>
+            {
+                var path = line[3..];
+                var arrow = path.IndexOf(" -> ", StringComparison.Ordinal);
+                var file = Path.Combine(root, (arrow >= 0 ? path[(arrow + 4)..] : path).Trim('"'));
+                return File.Exists(file) ? line + " " + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(file))) : line;
+            });
+        return string.Join('\n', lines);
     }
 
     internal static string Report(CompareSetup setup, IReadOnlyList<CompareRun> runs, string outDir)

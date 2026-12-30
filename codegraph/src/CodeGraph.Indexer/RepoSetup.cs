@@ -688,66 +688,16 @@ internal static class RepoSetup
     }
 
     /// <summary>Runs a command and returns its exit code and output, or null when it cannot start (not installed).</summary>
-    private static (int Exit, string Output)? Run(string file, IEnumerable<string> arguments)
-    {
-        try
+    private static (int Exit, string Output)? Run(string file, IEnumerable<string> arguments) =>
+        CommandRunner.Run(file, arguments, TimeSpan.FromSeconds(60)) switch
         {
-            using var process = Process.Start(new ProcessStartInfo(file, arguments)
-            {
-                UseShellExecute = false,
-                RedirectStandardInput = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                CreateNoWindow = true,
-            });
-            if (process is null)
-            {
-                return null;
-            }
-
-            process.StandardInput.Close();
-            var output = process.StandardOutput.ReadToEndAsync();
-            var error = process.StandardError.ReadToEndAsync();
-            if (!process.WaitForExit(TimeSpan.FromSeconds(60)))
-            {
-                process.Kill(entireProcessTree: true);
-                return (-1, "timed out");
-            }
-
-            Task.WaitAll(output, error);
-            return (process.ExitCode, process.ExitCode == 0 ? output.Result : error.Result + output.Result);
-        }
-        catch (Exception e) when (e is Win32Exception or IOException or InvalidOperationException)
-        {
-            return null;
-        }
-    }
+            null => null,
+            { TimedOut: true } => (-1, "timed out"),
+            { Succeeded: true } result => (0, result.Output),
+            var result => (result.Exit, result.Error + result.Output),
+        };
 
     /// <summary>Whether git already ignores the graph through any rule (a global excludes file, a pattern elsewhere).</summary>
-    private static bool GitIgnores(string root)
-    {
-        try
-        {
-            using var git = Process.Start(new ProcessStartInfo("git", ["-C", root, "check-ignore", "-q", Path.Combine(".codegraph", "graph.db")])
-            {
-                UseShellExecute = false,
-                RedirectStandardInput = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                CreateNoWindow = true,
-            });
-            if (git is null)
-            {
-                return false;
-            }
-
-            git.StandardInput.Close();
-            git.WaitForExit();
-            return git.ExitCode == 0;
-        }
-        catch (Exception e) when (e is Win32Exception or IOException or InvalidOperationException)
-        {
-            return false;
-        }
-    }
+    private static bool GitIgnores(string root) =>
+        CommandRunner.Run("git", ["-C", root, "check-ignore", "-q", Path.Combine(".codegraph", "graph.db")], TimeSpan.FromSeconds(10)) is { Succeeded: true };
 }

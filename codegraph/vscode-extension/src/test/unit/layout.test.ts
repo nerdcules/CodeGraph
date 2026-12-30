@@ -7,7 +7,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { test } from 'node:test';
-import { installArchive, isLinkedInstall, setRecentMs, versionsFolder } from '../../install';
+import { installArchive, isLinkedInstall, setRecentMs, tarCommand, versionsFolder } from '../../install';
 import { followFileLinks, isInstallFolder } from '../../platform';
 
 const token = { isCancellationRequested: false };
@@ -31,6 +31,13 @@ const version = (dir: string) => fs.readFileSync(path.join(dir, 'VERSION'), 'utf
 
 // The releases these tests make are seconds old; the cleanup keeps a folder younger than an hour unless told not to.
 setRecentMs(0);
+
+test('unpacking uses the tar Windows ships, whatever comes first on PATH', () => {
+  const shipped = 'D:\\Windows\\System32\\tar.exe';
+  assert.equal(tarCommand('win32', { SystemRoot: 'D:\\Windows' }, (file) => file === shipped), shipped);
+  assert.equal(tarCommand('win32', { SystemRoot: 'D:\\Windows' }, () => false), 'tar', 'a Windows without it falls back to PATH');
+  assert.equal(tarCommand('linux', { SystemRoot: 'D:\\Windows' }, () => true), 'tar');
+});
 
 test('the linked layout: install, update, old releases deleted, the path never changes', async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'codegraph-layout-'));
