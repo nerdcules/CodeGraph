@@ -5,13 +5,20 @@
 Each release is a tag `v<version>`, built and published by the [release workflow](../.github/workflows/release.yml).
 The executables report their version with `--version`; the MCP server shows it to its client.
 
-## Unreleased
+## 1.6.1
+
+A bug-fix release: calls that could hang now stop at their time limit, and the VS Code extension installs on Windows
+when Git's `tar` comes first on PATH.
 
 - **`codegraph-index compare` no longer hangs when git prints many warnings.** It read git's output but never its
   errors, so a full error pipe blocked both. If git does not answer within a minute, the report now says the working
   tree could not be checked.
 - **Time limits on `git` and `dotnet` calls now hold.** Reading the commit (5 s) and listing the SDKs (10 s) waited for
   the output to end before the limit started. Both, `compare` and `init` now share one runner, `CommandRunner`.
+- **`symbol_at` no longer fails on an extreme column number.** A column near the smallest or largest 32-bit number
+  crashed the call; it now means the nearest end of the line.
+- **Very large search weights in an import no longer wrap around.** A total that wrapped to zero dropped the node from
+  search. Totals now stop at the largest 32-bit number.
 - **The VS Code extension installs on Windows when Git's `tar` comes first on PATH**: it uses the `tar.exe` Windows ships.
 - **`install.sh --from-source` and `install.ps1 -FromSource` publish the `codegraph` CLI** (ReadyToRun), as the
   release archives carry it; before, a source install had no `codegraph`, so the question-log hook could not run.
