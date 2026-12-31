@@ -95,7 +95,7 @@ internal static class ScipImport
                 foreach (var diagnostic in occurrence.Diagnostics.Where(d => d.Severity == Severity.Error))
                 {
                     compileErrors++;
-                    firstCompileError ??= $"{document.RelativePath}({RangeOf(occurrence).StartLine + 1}): {diagnostic.Code} {diagnostic.Message}".Trim();
+                    firstCompileError ??= $"{document.RelativePath}({OneBased(RangeOf(occurrence).StartLine)}): {diagnostic.Code} {diagnostic.Message}".Trim();
                 }
 
                 var at = (occurrence.SymbolRoles & DefinitionRole) == 0 && occurrence.Symbol.EndsWith('#') ? RangeOf(occurrence).StartLine : -1;
@@ -136,7 +136,7 @@ internal static class ScipImport
                 var declaration = range.StartLine < lines.Length ? lines[range.StartLine] : "";
                 var overrides = Modifier(declaration, range.StartCharacter, "override") || annotations.Any(a => OverrideAnnotation.IsMatch(a));
                 var fullName = symbol.FullNameFor(language);
-                var node = new GraphNode(id, shape.Kind, shape.Name, fullName, signature, file, span.StartLine + 1, span.EndLine + 1, isTest,
+                var node = new GraphNode(id, shape.Kind, shape.Name, fullName, signature, file, OneBased(span.StartLine), OneBased(span.EndLine), isTest,
                     shape.TypeKind, AccessibilityOf(declaration, range.StartCharacter, shape.Name, language, symbol.Parent is not null),
                     IsStatic: Modifier(declaration, range.StartCharacter, "static"), IsAbstract: Modifier(declaration, range.StartCharacter, "abstract"),
                     IsAsync: Modifier(declaration, range.StartCharacter, "async"), IsOverride: overrides,
@@ -907,20 +907,31 @@ internal static class ScipImport
 
     // Older indexers (scip-typescript among them) still write the packed, deprecated range fields.
 #pragma warning disable CS0612
-    private static Span RangeOf(Occurrence occurrence) => occurrence.TypedRangeCase switch
+    private static Span RangeOf(Occurrence occurrence) => Possible(occurrence.TypedRangeCase switch
     {
-        Occurrence.TypedRangeOneofCase.SingleLineRange => new(occurrence.SingleLineRange.Line, occurrence.SingleLineRange.StartCharacter, occurrence.SingleLineRange.Line, occurrence.SingleLineRange.EndCharacter),
-        Occurrence.TypedRangeOneofCase.MultiLineRange => new(occurrence.MultiLineRange.StartLine, occurrence.MultiLineRange.StartCharacter, occurrence.MultiLineRange.EndLine, occurrence.MultiLineRange.EndCharacter),
-        _ => Packed(occurrence.Range) ?? default,
-    };
+        Occurrence.TypedRangeOneofCase.SingleLineRange => new Span(occurrence.SingleLineRange.Line, occurrence.SingleLineRange.StartCharacter, occurrence.SingleLineRange.Line, occurrence.SingleLineRange.EndCharacter),
+        Occurrence.TypedRangeOneofCase.MultiLineRange => new Span(occurrence.MultiLineRange.StartLine, occurrence.MultiLineRange.StartCharacter, occurrence.MultiLineRange.EndLine, occurrence.MultiLineRange.EndCharacter),
+        _ => Packed(occurrence.Range),
+    }) ?? default;
 
-    private static Span? EnclosingOf(Occurrence occurrence) => occurrence.TypedEnclosingRangeCase switch
+    private static Span? EnclosingOf(Occurrence occurrence) => Possible(occurrence.TypedEnclosingRangeCase switch
     {
         Occurrence.TypedEnclosingRangeOneofCase.SingleLineEnclosingRange => new Span(occurrence.SingleLineEnclosingRange.Line, occurrence.SingleLineEnclosingRange.StartCharacter, occurrence.SingleLineEnclosingRange.Line, occurrence.SingleLineEnclosingRange.EndCharacter),
         Occurrence.TypedEnclosingRangeOneofCase.MultiLineEnclosingRange => new Span(occurrence.MultiLineEnclosingRange.StartLine, occurrence.MultiLineEnclosingRange.StartCharacter, occurrence.MultiLineEnclosingRange.EndLine, occurrence.MultiLineEnclosingRange.EndCharacter),
         _ => Packed(occurrence.EnclosingRange),
-    };
+    });
 #pragma warning restore CS0612
+
+    /// <summary>
+    /// The range, or null if no file can have it: a negative number, or an end line before the start line. A damaged
+    /// index then reads as one that leaves the range out. A range past the end of the file is kept: the source can be
+    /// missing or edited since.
+    /// </summary>
+    private static Span? Possible(Span? range) =>
+        range is { StartLine: >= 0, StartCharacter: >= 0, EndCharacter: >= 0 } span && span.EndLine >= span.StartLine ? span : null;
+
+    /// <summary>The line as the graph counts it, from 1. The largest number stays as it is, because adding to it wraps.</summary>
+    private static int OneBased(int line) => line == int.MaxValue ? line : line + 1;
 
     /// <summary>The deprecated packed form: [line, start, end] on one line, or [startLine, start, endLine, end].</summary>
     private static Span? Packed(IReadOnlyList<int> range) => range.Count switch
