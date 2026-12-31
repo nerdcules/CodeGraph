@@ -5,6 +5,12 @@
 Each release is a tag `v<version>`, built and published by the [release workflow](../.github/workflows/release.yml).
 The executables report their version with `--version`; the MCP server shows it to its client.
 
+## Unreleased
+
+- **A SCIP index with an impossible position no longer stops the import.** A negative line or column, or a range that
+  ends before the line it starts on, crashed it or stored a wrong line number. Such a range now counts as missing.
+  An end line of 2,147,483,647 no longer wraps to a negative number.
+
 ## 1.6.1
 
 A bug-fix release: calls that could hang now stop at their time limit, and the VS Code extension installs on Windows

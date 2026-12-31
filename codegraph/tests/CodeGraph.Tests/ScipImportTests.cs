@@ -285,6 +285,70 @@ public sealed class ScipImportTests : IDisposable
         Assert.Contains(store.EdgesFrom(ScipImport.IdOf(P + "Box#Inner#")), e => e.Kind == EdgeKind.Inherits && e.Target.Id == ScipImport.IdOf(P + "Cache#"));
     }
 
+    // Ranges are [startLine, startCharacter, endLine, endCharacter]; the class is on line 1 and its member on line 2.
+    [Theory]
+    [InlineData("java", new[] { -1, 6, -1, 10 }, null)]
+    [InlineData("java", new[] { int.MinValue, 6, int.MinValue, 10 }, null)]
+    [InlineData("java", new[] { 1, -3, 1, -1 }, null)]
+    [InlineData("java", new[] { 1, 6, -1, 10 }, null)]
+    [InlineData("java", new[] { 1, 6, 1, 10 }, new[] { -5, 0, -1, 0 })]
+    [InlineData("python", new[] { -1, 6, -1, 10 }, null)]
+    [InlineData("python", new[] { -2, 6, 1, 10 }, null)]
+    [InlineData("python", new[] { 99, 6, 1, 10 }, null)]
+    [InlineData("python", new[] { 1, 6, 1, 10 }, new[] { 3, 0, 1, 0 })]
+    // The largest line is a way to say "to the end of the file"; it must not wrap to a negative number.
+    [InlineData("java", new[] { 1, 6, 1, 10 }, new[] { 1, 0, int.MaxValue, 0 })]
+    public void A_position_that_no_file_has_does_not_stop_the_import(string language, int[] range, int[]? enclosing)
+    {
+        const string Shop = "scip-x x . . org/Shop#";
+        var text = language == "python" ? "import os\nclass Shop(Base):\n  def price(self): return Shop()\n" : "package org;\nclass Shop {\n  int price() { return 1; }\n}\n";
+        foreach (var packed in new[] { true, false })
+        {
+            var document = new Document { RelativePath = "src/Shop", Language = language, Text = text };
+            document.Occurrences.Add(At(new Occurrence { Symbol = Shop, SymbolRoles = (int)SymbolRole.Definition }, range, enclosing, packed));
+            document.Occurrences.Add(At(new Occurrence { Symbol = Shop + "price().", SymbolRoles = (int)SymbolRole.Definition }, [2, 6, 2, 11], [2, 0, 2, 30], packed));
+            document.Occurrences.Add(At(new Occurrence { Symbol = Shop + "__init__().", SymbolRoles = (int)SymbolRole.Definition }, [2, 6, 2, 11], null, packed));
+            document.Occurrences.Add(At(new Occurrence { Symbol = Shop }, range, null, packed)); // a reference at the same bad position
+            document.Occurrences.Add(At(new Occurrence { Symbol = Shop }, [2, 14, 2, 18], null, packed));
+            document.Symbols.Add(new SymbolInformation { Symbol = Shop, Kind = SymbolInformation.Types.Kind.Class });
+            document.Symbols.Add(new SymbolInformation { Symbol = Shop + "price().", Kind = SymbolInformation.Types.Kind.Method });
+
+            var index = new Scip.Index { Metadata = new Metadata { ToolInfo = new ToolInfo { Name = "x", Version = "1" }, ProjectRoot = new Uri(_root).AbsoluteUri } };
+            index.Documents.Add(document);
+            var path = Path.Combine(_root, "index.scip");
+            File.WriteAllBytes(path, Google.Protobuf.MessageExtensions.ToByteArray(index));
+
+            var batch = ScipImport.Read(path, _ => { });
+
+            var shop = Assert.Single(batch.Nodes, n => n.Id == ScipImport.IdOf(Shop));
+            Assert.InRange(shop.StartLine, 1, 4);
+            Assert.InRange(shop.EndLine, shop.StartLine, enclosing is [_, _, int.MaxValue, _] ? int.MaxValue : 5);
+            Assert.Equal(3, Assert.Single(batch.Nodes, n => n.Id == ScipImport.IdOf(Shop + "price().")).StartLine);
+            Assert.Contains(batch.Edges, e => e.FromId == ScipImport.IdOf(Shop + "price().") && e.ToId == ScipImport.IdOf(Shop) && e.Kind == EdgeKind.References);
+        }
+
+#pragma warning disable CS0612 // older indexers write the packed range fields
+        static Occurrence At(Occurrence occurrence, int[] range, int[]? enclosing, bool packed)
+        {
+            static MultiLineRange Typed(int[] r) => new() { StartLine = r[0], StartCharacter = r[1], EndLine = r[2], EndCharacter = r[3] };
+            if (packed)
+            {
+                occurrence.Range.AddRange(range);
+                occurrence.EnclosingRange.AddRange(enclosing ?? []);
+                return occurrence;
+            }
+
+            occurrence.MultiLineRange = Typed(range);
+            if (enclosing is not null)
+            {
+                occurrence.MultiLineEnclosingRange = Typed(enclosing);
+            }
+
+            return occurrence;
+        }
+#pragma warning restore CS0612
+    }
+
     [Fact]
     public void A_go_workspace_is_indexed_through_each_used_module()
     {
